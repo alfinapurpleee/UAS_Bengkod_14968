@@ -1,13 +1,73 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import joblib
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestClassifier
 
 st.set_page_config(page_title="Prediksi Keinginan Pindah Kerja", page_icon="💼", layout="wide")
 
 @st.cache_resource
 def load_model():
-    return joblib.load("model_pindah_kerja.pkl")
+    df = pd.read_csv("UAS_DS_BENGKOD.csv")
+    df.columns = [c.strip().replace(' ', '_').replace('.', '') for c in df.columns]
+    df = df.drop_duplicates()
+
+    placeholders = ['?', '-', 'tidak diisi', 'Tidak diisi', 'TIDAK DIISI', 'nan', 'NaN', '']
+    for col in df.select_dtypes(include='object').columns:
+        df[col] = df[col].astype(str).str.strip().replace(placeholders, np.nan)
+
+    df['kode_kota'] = df['kode_kota'].str.upper()
+    df['jenis_kelamin'] = df['jenis_kelamin'].replace({'Lainnya': np.nan})
+
+    for col in ['status_kuliah', 'pendidikan', 'jurusan', 'sumber_info']:
+        df[col] = df[col].str.lower()
+
+    df['pendidikan'] = df['pendidikan'].replace({'sd': 'SD', 'sma': 'SMA', 's1': 'S1', 's2': 'S2', 's3': 'S3'})
+    df['status_kuliah'] = df['status_kuliah'].replace({
+        'tidak kuliah': 'Tidak kuliah', 'kuliah penuh waktu': 'Kuliah penuh waktu', 'kuliah paruh waktu': 'Kuliah paruh waktu'
+    })
+    df['jurusan'] = df['jurusan'].replace({
+        'stem': 'STEM', 'humaniora': 'Humaniora', 'bisnis': 'Bisnis', 'seni': 'Seni', 'tanpa jurusan': 'Tanpa jurusan', 'lainnya': 'Lainnya'
+    })
+    df['sumber_info'] = df['sumber_info'].replace({
+        'linkedin': 'LinkedIn', 'instagram': 'Instagram', 'teman': 'Teman', 'website kampus': 'Website kampus', 'iklan': 'Iklan'
+    })
+    df['ukuran_perusahaan'] = df['ukuran_perusahaan'].replace({'Oct-49': '10-49'})
+
+    df['lama_pengalaman_thn'] = pd.to_numeric(
+        df['lama_pengalaman_thn'].str.replace(' tahun', '', regex=False).replace({'<1': 0, '>20': 21}), errors='coerce'
+    )
+    df['jeda_pindah_kerja_thn'] = pd.to_numeric(
+        df['jeda_pindah_kerja_thn'].replace({'Belum pernah': 0, '>4': 5}), errors='coerce'
+    )
+
+    df.loc[df['indeks_pembangunan_kota'] > 1, 'indeks_pembangunan_kota'] = np.nan
+    df.loc[(df['jam_pelatihan'] < 0) | (df['jam_pelatihan'] > 500), 'jam_pelatihan'] = np.nan
+    df.loc[(df['skor_tes_awal'] < 0) | (df['skor_tes_awal'] > 100), 'skor_tes_awal'] = np.nan
+
+    df = df.drop(columns=['id_peserta', 'tanggal_daftar', 'kode_departemen_asal'])
+    X = df.drop(columns=['ingin_pindah_kerja'])
+    y = df['ingin_pindah_kerja']
+
+    X_train, _, y_train, _ = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+    num_cols = X_train.select_dtypes(include=np.number).columns.tolist()
+    cat_cols = X_train.select_dtypes(include='object').columns.tolist()
+
+    preprocessor = ColumnTransformer(transformers=[
+        ('num', Pipeline([('imputer', SimpleImputer(strategy='median')), ('scaler', StandardScaler())]), num_cols),
+        ('cat', Pipeline([('imputer', SimpleImputer(strategy='most_frequent')), ('ohe', OneHotEncoder(handle_unknown='ignore', sparse_output=False))]), cat_cols)
+    ])
+
+    pipe = Pipeline([
+        ('prep', preprocessor),
+        ('clf', RandomForestClassifier(n_estimators=100, random_state=42, class_weight='balanced', n_jobs=-1))
+    ])
+    pipe.fit(X_train, y_train)
+    return pipe
 
 model = load_model()
 
@@ -57,29 +117,4 @@ if submit:
         'status_kuliah': status_kuliah,
         'pendidikan': pendidikan,
         'jurusan': jurusan,
-        'lama_pengalaman_thn': lama_pengalaman_thn,
-        'ukuran_perusahaan': ukuran_perusahaan,
-        'tipe_perusahaan': tipe_perusahaan,
-        'jeda_pindah_kerja_thn': jeda_pindah_kerja_thn,
-        'jam_pelatihan': jam_pelatihan,
-        'sumber_info': sumber_info,
-        'skor_tes_awal': skor_tes_awal,
-        'jumlah_modul_selesai': jumlah_modul_selesai,
-        'sudah_ajukan_resign': sudah_ajukan_resign,
-        'skor_kepuasan_kerja': skor_kepuasan_kerja,
-        'persentase_kenaikan_gaji': persentase_kenaikan_gaji,
-        'jarak_rumah_ke_kantor_km': jarak_rumah_ke_kantor_km,
-        'kegiatan_ekstrakurikuler': kegiatan_ekstrakurikuler,
-        'akses_lamaran_linkedin': akses_lamaran_linkedin,
-        'estimasi_gaji_bulanan_juta': estimasi_gaji_bulanan_juta,
-        'sertifikasi_it': sertifikasi_it
-    }])
-
-    prediksi = model.predict(input_data)[0]
-    probabilitas = model.predict_proba(input_data)[0]
-
-    st.subheader("Hasil Prediksi:")
-    if prediksi == 1:
-        st.error(f"⚠️ **Berpotensi INGIN PINDAH KERJA (1)** — Probabilitas: **{probabilitas[1]*100:.2f}%**")
-    else:
-        st.success(f"✅ **Cenderung TIDAK PINDAH KERJA (0)** — Probabilitas Bertahan: **{probabilitas[0]*100:.2f}%**")
+        'lama_pengalaman_thn': lama_pengalaman_th
