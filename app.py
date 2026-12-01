@@ -117,4 +117,29 @@ if submit:
         'status_kuliah': status_kuliah,
         'pendidikan': pendidikan,
         'jurusan': jurusan,
-        'lama_pengalaman_thn': lama_pengalaman_th
+        'lama_pengalaman_thn': lama_pengalaman_thn,
+        'ukuran_perusahaan': ukuran_perusahaan,
+        'tipe_perusahaan': tipe_perusahaan,
+        'jeda_pindah_kerja_thn': jeda_pindah_kerja_thn,
+        'jam_pelatihan': jam_pelatihan,
+        'sumber_info': sumber_info,
+        'skor_tes_awal': skor_tes_awal,
+        'jumlah_modul_selesai': jumlah_modul_selesai,
+        'sudah_ajukan_resign': sudah_ajukan_resign,
+        'skor_kepuasan_kerja': skor_kepuasan_kerja,
+        'persentase_kenaikan_gaji': persentase_kenaikan_gaji,
+        'jarak_rumah_ke_kantor_km': jarak_rumah_ke_kantor_km,
+        'kegiatan_ekstrakurikuler': kegiatan_ekstrakurikuler,
+        'akses_lamaran_linkedin': akses_lamaran_linkedin,
+        'estimasi_gaji_bulanan_juta': estimasi_gaji_bulanan_juta,
+        'sertifikasi_it': sertifikasi_it
+    }])
+
+    prediksi = model.predict(input_data)[0]
+    probabilitas = model.predict_proba(input_data)[0]
+
+    st.subheader("Hasil Prediksi:")
+    if prediksi == 1:
+        st.error(f"⚠️ **Berpotensi INGIN PINDAH KERJA (1)** — Probabilitas: **{probabilitas[1]*100:.2f}%**")
+    else:
+        st.success(f"✅ **Cenderung TIDAK PINDAH KERJA (0)** — Probabilitas Bertahan: **{probabilitas[0]*100:.2f}%**")
