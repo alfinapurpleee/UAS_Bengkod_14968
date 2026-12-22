@@ -8,8 +8,70 @@ from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 
-st.set_page_config(page_title="Prediksi Keinginan Pindah Kerja", page_icon="💼", layout="wide")
+# 1. Konfigurasi Halaman
+st.set_page_config(
+    page_title="Prediksi Keinginan Pindah Kerja",
+    page_icon="🌸",
+    layout="wide"
+)
 
+# 2. Custom CSS Tema Pink / Rose
+st.markdown("""
+    <style>
+    .stApp {
+        background-color: #FFF5F7;
+    }
+    .main-title {
+        font-size: 2.3rem;
+        font-weight: 800;
+        color: #9D174D;
+        margin-bottom: 0.2rem;
+    }
+    .sub-title {
+        font-size: 1rem;
+        color: #BE185D;
+        margin-bottom: 1.5rem;
+    }
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        background-color: #FCE7F3;
+        border-right: 1px solid #FBCFE8;
+    }
+    /* Form Card */
+    div[data-testid="stForm"] {
+        background-color: #FFFFFF;
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 1px solid #FBCFE8;
+        box-shadow: 0 4px 12px rgba(190, 24, 93, 0.06);
+    }
+    /* Tombol Utama */
+    div.stButton > button, button[kind="primaryFormSubmit"] {
+        background-color: #DB2777 !important;
+        border: none !important;
+        color: white !important;
+        font-weight: 600 !important;
+        border-radius: 10px !important;
+        padding: 0.65rem 1.2rem !important;
+    }
+    div.stButton > button:hover, button[kind="primaryFormSubmit"]:hover {
+        background-color: #BE185D !important;
+    }
+    /* Warna Progress Bar */
+    .stProgress > div > div > div > div {
+        background-color: #EC4899;
+    }
+    /* Metric Card */
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        padding: 1rem;
+        border-radius: 12px;
+        border: 1px solid #FBCFE8;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+# 3. Load & Latih Model (sesuai kode aslimu)
 @st.cache_resource
 def load_model():
     df = pd.read_csv("UAS_DS_BENGKOD.csv")
@@ -71,43 +133,82 @@ def load_model():
 
 model = load_model()
 
-st.title("💼 Prediksi Keinginan Pindah Kerja Peserta Pelatihan")
-st.write("Aplikasi berbasis Machine Learning (Random Forest) untuk memprediksi potensi peserta pelatihan mencari pekerjaan baru.")
+# 4. Sidebar (Elemen Pendukung Sesuai Soal UAS)
+with st.sidebar:
+    st.markdown("<h2 style='color:#9D174D;'>🎀 Tentang Aplikasi</h2>", unsafe_allow_html=True)
+    st.info(
+        "Aplikasi berbasis Machine Learning (**Random Forest Classifier**) "
+        "untuk memprediksi potensi peserta pelatihan mencari pekerjaan baru."
+    )
+    st.markdown("---")
+    st.markdown("<h3 style='color:#9D174D;'>🎯 Top 5 Faktor Utama</h3>", unsafe_allow_html=True)
+    st.markdown("""
+    1. **Sudah Ajukan Resign**
+    2. **Skor Kepuasan Kerja**
+    3. **Persentase Kenaikan Gaji**
+    4. **Indeks Pembangunan Kota**
+    5. **Akses Lamaran LinkedIn**
+    """)
+    st.markdown("---")
+    st.caption("UAS Bengkel Koding Data Science • 2026")
 
+# 5. Header Utama
+st.markdown('<div class="main-title">💼 Prediksi Keinginan Pindah Kerja Peserta Pelatihan</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-title">Aplikasi berbasis Machine Learning (Random Forest) untuk memprediksi potensi peserta pelatihan mencari pekerjaan baru.</div>', unsafe_allow_html=True)
+
+# 6. Form Input Terkelompok dengan Tab
 with st.form("form_prediksi"):
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        sudah_ajukan_resign = st.selectbox("Sudah Ajukan Resign?", ["Belum", "Sudah"])
-        skor_kepuasan_kerja = st.slider("Skor Kepuasan Kerja (30-90)", 30.0, 90.0, 65.0)
-        persentase_kenaikan_gaji = st.slider("Persentase Kenaikan Gaji (%)", 0.0, 25.0, 10.0)
-        akses_lamaran_linkedin = st.selectbox("Akses Lamaran LinkedIn", ["Tidak Pernah", "Kadang", "Sering"])
-        estimasi_gaji_bulanan_juta = st.number_input("Estimasi Gaji Bulanan (Juta Rp)", 0.0, 100.0, 18.0)
-        indeks_pembangunan_kota = st.slider("Indeks Pembangunan Kota (0-1)", 0.40, 1.00, 0.85)
-        jarak_rumah_ke_kantor_km = st.number_input("Jarak Rumah ke Kantor (km)", 1.0, 100.0, 20.0)
-        lama_pengalaman_thn = st.number_input("Lama Pengalaman Kerja (Tahun)", 0, 25, 5)
+    tab1, tab2, tab3 = st.tabs([
+        "👤 Profil & Pendidikan",
+        "💼 Pekerjaan & Perusahaan",
+        "📚 Pelatihan & Aktivitas"
+    ])
 
-    with col2:
-        kode_kota = st.text_input("Kode Kota (misal: K104)", "K104").upper()
-        jenis_kelamin = st.selectbox("Jenis Kelamin", ["Laki-laki", "Perempuan"])
-        pengalaman_relevan = st.selectbox("Pengalaman Relevan", ["Ada", "Tidak ada"])
-        status_kuliah = st.selectbox("Status Kuliah", ["Tidak kuliah", "Kuliah penuh waktu", "Kuliah paruh waktu"])
-        pendidikan = st.selectbox("Jenjang Pendidikan", ["SD", "SMA", "S1", "S2", "S3"])
-        jurusan = st.selectbox("Jurusan", ["STEM", "Bisnis", "Humaniora", "Seni", "Tanpa jurusan", "Lainnya"])
-        jeda_pindah_kerja_thn = st.number_input("Jeda Pindah Kerja (Tahun)", 0, 10, 1)
+    with tab1:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            kode_kota = st.text_input("Kode Kota (misal: K104)", "K104").upper()
+            indeks_pembangunan_kota = st.slider("Indeks Pembangunan Kota (0-1)", 0.40, 1.00, 0.85)
+            jenis_kelamin = st.selectbox("Jenis Kelamin", ["Laki-laki", "Perempuan"])
+        with col2:
+            status_kuliah = st.selectbox("Status Kuliah", ["Tidak kuliah", "Kuliah penuh waktu", "Kuliah paruh waktu"])
+            pendidikan = st.selectbox("Jenjang Pendidikan", ["SD", "SMA", "S1", "S2", "S3"])
+            jurusan = st.selectbox("Jurusan", ["STEM", "Bisnis", "Humaniora", "Seni", "Tanpa jurusan", "Lainnya"])
+        with col3:
+            jarak_rumah_ke_kantor_km = st.number_input("Jarak Rumah ke Kantor (km)", 1.0, 100.0, 20.0)
+            kegiatan_ekstrakurikuler = st.selectbox("Kegiatan Ekstrakurikuler", ["Tidak Ada", "Olahraga", "Relawan", "Seni"])
+            sertifikasi_it = st.selectbox("Sertifikasi IT", ["Tidak Ada", "Data Science Bootcamp", "SQL Performance Speci", "ML Ops Foundations", "Lainnya"])
 
-    with col3:
-        ukuran_perusahaan = st.selectbox("Ukuran Perusahaan", ["<10", "10-49", "50-99", "100-500", "500-999", "1000-4999", "5000-9999", "10000+"])
-        tipe_perusahaan = st.selectbox("Tipe Perusahaan", ["Swasta (PT)", "Startup berpendanaan", "Startup tahap awal", "Sektor publik", "LSM", "Lainnya"])
-        jam_pelatihan = st.number_input("Total Jam Pelatihan", 1.0, 500.0, 50.0)
-        sumber_info = st.selectbox("Sumber Info Pelatihan", ["LinkedIn", "Instagram", "Teman", "Website kampus", "Iklan"])
-        skor_tes_awal = st.slider("Skor Tes Awal (0-100)", 0.0, 100.0, 65.0)
-        jumlah_modul_selesai = st.number_input("Jumlah Modul Selesai", 0, 50, 8)
-        kegiatan_ekstrakurikuler = st.selectbox("Kegiatan Ekstrakurikuler", ["Tidak Ada", "Olahraga", "Relawan", "Seni"])
-        sertifikasi_it = st.selectbox("Sertifikasi IT", ["Tidak Ada", "Data Science Bootcamp", "SQL Performance Speci", "ML Ops Foundations", "Lainnya"])
+    with tab2:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            sudah_ajukan_resign = st.selectbox("Sudah Ajukan Resign?", ["Belum", "Sudah"])
+            skor_kepuasan_kerja = st.slider("Skor Kepuasan Kerja (30-90)", 30.0, 90.0, 65.0)
+            persentase_kenaikan_gaji = st.slider("Persentase Kenaikan Gaji (%)", 0.0, 25.0, 10.0)
+        with col2:
+            pengalaman_relevan = st.selectbox("Pengalaman Relevan", ["Ada", "Tidak ada"])
+            lama_pengalaman_thn = st.number_input("Lama Pengalaman Kerja (Tahun)", 0, 25, 5)
+            jeda_pindah_kerja_thn = st.number_input("Jeda Pindah Kerja (Tahun)", 0, 10, 1)
+        with col3:
+            ukuran_perusahaan = st.selectbox("Ukuran Perusahaan", ["<10", "10-49", "50-99", "100-500", "500-999", "1000-4999", "5000-9999", "10000+"])
+            tipe_perusahaan = st.selectbox("Tipe Perusahaan", ["Swasta (PT)", "Startup berpendanaan", "Startup tahap awal", "Sektor publik", "LSM", "Lainnya"])
+            estimasi_gaji_bulanan_juta = st.number_input("Estimasi Gaji Bulanan (Juta Rp)", 0.0, 100.0, 18.0)
 
-    submit = st.form_submit_button("Prediksi Sekarang")
+    with tab3:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            jam_pelatihan = st.number_input("Total Jam Pelatihan", 1.0, 500.0, 50.0)
+            jumlah_modul_selesai = st.number_input("Jumlah Modul Selesai", 0, 50, 8)
+        with col2:
+            skor_tes_awal = st.slider("Skor Tes Awal (0-100)", 0.0, 100.0, 65.0)
+            sumber_info = st.selectbox("Sumber Info Pelatihan", ["LinkedIn", "Instagram", "Teman", "Website kampus", "Iklan"])
+        with col3:
+            akses_lamaran_linkedin = st.selectbox("Akses Lamaran LinkedIn", ["Tidak Pernah", "Kadang", "Sering"])
 
+    st.markdown("<br>", unsafe_allow_html=True)
+    submit = st.form_submit_button("🔍 Prediksi Sekarang", type="primary", use_container_width=True)
+
+# 7. Proses & Tampilan Hasil Prediksi
 if submit:
     input_data = pd.DataFrame([{
         'kode_kota': kode_kota,
@@ -137,9 +238,22 @@ if submit:
 
     prediksi = model.predict(input_data)[0]
     probabilitas = model.predict_proba(input_data)[0]
+    prob_pindah = float(probabilitas[1])
+    prob_bertahan = float(probabilitas[0])
 
-    st.subheader("Hasil Prediksi:")
-    if prediksi == 1:
-        st.error(f"⚠️ **Berpotensi INGIN PINDAH KERJA (1)** — Probabilitas: **{probabilitas[1]*100:.2f}%**")
-    else:
-        st.success(f"✅ **Cenderung TIDAK PINDAH KERJA (0)** — Probabilitas Bertahan: **{probabilitas[0]*100:.2f}%**")
+    st.markdown("---")
+    st.markdown("<h3 style='color:#9D174D;'>📊 Hasil Prediksi</h3>", unsafe_allow_html=True)
+
+    col_res1, col_res2 = st.columns([2, 1])
+    with col_res1:
+        if prediksi == 1:
+            st.error(f"### ⚠️ Berpotensi **INGIN PINDAH KERJA (1)**\nProbabilitas pindah kerja: **{prob_pindah*100:.2f}%**")
+        else:
+            st.success(f"### ✅ Cenderung **TIDAK PINDAH KERJA (0)**\nProbabilitas bertahan: **{prob_bertahan*100:.2f}%**")
+
+        st.write("**Probabilitas Ingin Pindah Kerja:**")
+        st.progress(prob_pindah)
+
+    with col_res2:
+        st.metric("Peluang Pindah Kerja", f"{prob_pindah*100:.2f}%")
+        st.metric("Peluang Bertahan", f"{prob_bertahan*100:.2f}%")
