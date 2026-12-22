@@ -208,7 +208,7 @@ with st.form("form_prediksi"):
     st.markdown("<br>", unsafe_allow_html=True)
     submit = st.form_submit_button("🔍 Prediksi Sekarang", type="primary", use_container_width=True)
 
-# 7. Proses & Tampilan Hasil Prediksi
+# 7. Proses & Tampilan Hasil Prediksi (Versi Detail & Jelas)
 if submit:
     input_data = pd.DataFrame([{
         'kode_kota': kode_kota,
@@ -241,19 +241,74 @@ if submit:
     prob_pindah = float(probabilitas[1])
     prob_bertahan = float(probabilitas[0])
 
+    # Menentukan level risiko
+    if prob_pindah >= 0.70:
+        level_risiko = "Tinggi 🔴"
+    elif prob_pindah >= 0.40:
+        level_risiko = "Sedang 🟡"
+    else:
+        level_risiko = "Rendah 🟢"
+
+    # Deteksi otomatis faktor pendorong dari input pengguna
+    faktor_pendorong = []
+    if sudah_ajukan_resign == "Sudah":
+        faktor_pendorong.append("Peserta **sudah mengajukan resign**, yang merupakan indikator terkuat keinginan pindah kerja.")
+    if skor_kepuasan_kerja < 60:
+        faktor_pendorong.append(f"Skor kepuasan kerja tergolong **rendah ({skor_kepuasan_kerja:.0f}/90)**.")
+    if persentase_kenaikan_gaji < 10:
+        faktor_pendorong.append(f"Persentase kenaikan gaji relatif **kecil ({persentase_kenaikan_gaji:.0f}%)**.")
+    if akses_lamaran_linkedin in ["Kadang", "Sering"]:
+        faktor_pendorong.append(f"Aktivitas mengakses lamaran LinkedIn berada pada tingkat **{akses_lamaran_linkedin}**.")
+    if jarak_rumah_ke_kantor_km > 30:
+        faktor_pendorong.append(f"Jarak rumah ke kantor cukup jauh (**{jarak_rumah_ke_kantor_km:.0f} km**).")
+
+    if not faktor_pendorong:
+        faktor_pendorong.append("Kondisi kepuasan kerja, kompensasi, dan status resign peserta berada pada level yang cukup stabil.")
+
     st.markdown("---")
-    st.markdown("<h3 style='color:#9D174D;'>📊 Hasil Prediksi</h3>", unsafe_allow_html=True)
+    st.markdown("<h3 style='color:#9D174D;'>📊 Hasil Prediksi & Analisis Detail</h3>", unsafe_allow_html=True)
 
     col_res1, col_res2 = st.columns([2, 1])
     with col_res1:
         if prediksi == 1:
-            st.error(f"### ⚠️ Berpotensi **INGIN PINDAH KERJA (1)**\nProbabilitas pindah kerja: **{prob_pindah*100:.2f}%**")
+            st.error(
+                f"### ⚠️ Berpotensi **INGIN PINDAH KERJA (Kelas 1)**\n"
+                f"Berdasarkan profil yang dimasukkan, model memprediksi peserta ini memiliki kecenderungan "
+                f"**mencari pekerjaan baru** setelah pelatihan."
+            )
         else:
-            st.success(f"### ✅ Cenderung **TIDAK PINDAH KERJA (0)**\nProbabilitas bertahan: **{prob_bertahan*100:.2f}%**")
+            st.success(
+                f"### ✅ Cenderung **BERTAHAN / TIDAK PINDAH KERJA (Kelas 0)**\n"
+                f"Berdasarkan profil yang dimasukkan, model memprediksi peserta ini cenderung "
+                f"**tetap bertahan** dan cocok dipertimbangkan untuk rekrutmen."
+            )
 
-        st.write("**Probabilitas Ingin Pindah Kerja:**")
+        st.markdown(f"**Tingkat Risiko Pindah Kerja:** {level_risiko}")
+        st.write(f"**Visualisasi Peluang Pindah Kerja ({prob_pindah*100:.2f}%):**")
         st.progress(prob_pindah)
 
     with col_res2:
-        st.metric("Peluang Pindah Kerja", f"{prob_pindah*100:.2f}%")
+        st.metric("Peluang Pindah Kerja", f"{prob_pindah*100:.2f}%", delta=f"Risiko: {level_risiko.split()[0]}", delta_color="inverse" if prediksi == 1 else "normal")
         st.metric("Peluang Bertahan", f"{prob_bertahan*100:.2f}%")
+
+    # Kotak Analisis & Rekomendasi HR
+    col_info1, col_info2 = st.columns(2)
+    with col_info1:
+        with st.container(border=True):
+            st.markdown("<h4 style='color:#9D174D;'>🔎 Analisis Faktor Peserta</h4>", unsafe_allow_html=True)
+            for f in faktor_pendorong:
+                st.markdown(f"- {f}")
+
+    with col_info2:
+        with st.container(border=True):
+            st.markdown("<h4 style='color:#9D174D;'>💡 Rekomendasi untuk Perusahaan</h4>", unsafe_allow_html=True)
+            if prediksi == 1:
+                st.markdown("""
+                - **Prioritas Rekrutmen:** Pertimbangkan ulang jika kuota pelatihan terbatas, atau siapkan kandidat cadangan.
+                - **Strategi Retensi:** Jika peserta adalah talenta potensial, lakukan sesi *1-on-1*, evaluasi kompensasi, atau tawarkan jalur karier yang jelas.
+                """)
+            else:
+                st.markdown("""
+                - **Prioritas Rekrutmen:** Peserta sangat layak diprioritaskan dalam program pelatihan maupun penawaran kerja.
+                - **Strategi Retensi:** Pertahankan lingkungan kerja positif, evaluasi berkala, dan berikan apresiasi agar loyalitas tetap terjaga.
+                """)
